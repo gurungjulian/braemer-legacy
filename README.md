@@ -1,4 +1,4 @@
-# Braemer Legacy: legacy shipbroking CRM (.NET)
+# Braemer Legacy: legacy shipbroking CRM (.NET 11)
 
 Braemer Legacy (`braemer-legacy`) is a deliberately **legacy-style** CRM for a dry bulk, tanker and gas shipbroking desk. It is the "before" system for a migration exercise: the plan is to move it to **Spring Boot + React** with a **Jenkins** CI/CD pipeline. This repo only contains the legacy .NET system.
 
@@ -23,7 +23,7 @@ Seed data: 4 offices, 22 users, 38 companies, 137 contacts, 96 vessels, 36 ports
 
 ## Running it
 
-You need the **.NET 8 SDK**. There is nothing else to install: the database is a SQLite file that is created and seeded on first run.
+You need the **.NET 11 SDK** (11.0.100 or later; `global.json` pins the feature band). There is nothing else to install: the database is a SQLite file that is created and seeded on first run.
 
 ```bash
 dotnet build
@@ -44,11 +44,11 @@ To reset the data, delete `src/BraemerLegacy.Web/App_Data/BraemerLegacy.db` and 
 | `pnatarajan` | Dry cargo broker |
 | `fgrant` | Accounts (can mark invoices paid) |
 
-## Why .NET 8 and not .NET Framework 4.x?
+## Why .NET 11 and not .NET Framework 4.x?
 
 A real system like this would be ASP.NET MVC 5 or Web Forms on .NET Framework 4.x, hosted on IIS with SQL Server. That stack only builds on Windows, which would make the later Jenkins work painful and stop it running on Linux or in containers.
 
-So this app runs on **.NET 8 (ASP.NET Core MVC)** but is written the way a 2010-era codebase that was lifted onto Core with the fewest possible changes would look:
+So this app runs on **.NET 11 (ASP.NET Core MVC)** but is written the way a 2010-era codebase that was lifted onto Core with the fewest possible changes would look:
 
 - **`Web.config` / `App.config`** are still the source of settings, read by a home-grown `ConfigurationManager`. There is no `appsettings.json` and no dependency injection.
 - **A static `SqlHelper`** (in the style of the old Data Access Application Block) with raw ADO.NET. Everything flows as `DataTable` and `DataRow`, all the way into the Razor views.
