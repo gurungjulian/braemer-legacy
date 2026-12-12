@@ -1,0 +1,33 @@
+@model DataTable
+@{ ViewData["Title"] = "Enquiries"; }
+<h2>Enquiries <a href="/Enquiry/Create" class="btn btn-sm btn-primary float-end">+ New enquiry</a></h2>
+<form class="filter-bar" method="get">
+    <select name="status" class="form-select"><option value="">Live only</option>
+        @for (int i = 1; i <= 6; i++) { <option value="@i" selected="@(ViewBag.Status == i)">@Constants.EnquiryStatusName(i)</option> }
+    </select>
+    <select name="desk" class="form-select"><option value="">All desks</option>
+        @foreach (string d in Constants.DESKS) { <option selected="@(d == (string)ViewBag.Desk)">@d</option> }
+    </select>
+    <label><input type="checkbox" name="mine" value="1" checked="@((string)ViewBag.Mine == "1")" /> Mine only</label>
+    <label><input type="checkbox" name="all" value="1" checked="@((string)ViewBag.All == "1")" /> Include closed</label>
+    <button class="btn btn-sm btn-secondary">Filter</button>
+    <span class="float-end text-muted">@Model.Rows.Count enquiries</span>
+</form>
+<table class="table table-sm table-striped table-hover">
+    <thead><tr><th>Ref</th><th>Charterer</th><th>Desk</th><th>Type</th><th>Size</th><th>Cargo / period</th><th>Load</th><th>Discharge</th><th>Laycan</th><th>Target</th><th>Status</th><th>Offers</th><th>Broker</th></tr></thead>
+    <tbody>
+    @foreach (DataRow r in Model.Rows)
+    {
+        <tr>
+            <td><a href="/Enquiry/Details/@r["EnquiryID"]">@r["EnquiryRef"]</a></td>
+            <td>@r["Charterer"]</td><td>@r["Desk"]</td><td>@r["CharterType"]</td><td>@r["TypeCode"]</td>
+            <td>@(r["CharterType"].ToString() == "TC" ? r["DurationDays"] + " days" : Utils.ToInt(r["Quantity"]).ToString("#,##0") + " mt " + r["Cargo"])</td>
+            <td>@r["LoadPort"]</td><td>@r["DischargePort"]</td>
+            <td class="text-nowrap">@Utils.FormatDate(r["LaycanFrom"]) - @Utils.FormatDate(r["LaycanTo"])</td>
+            <td class="text-nowrap">@(r["TargetRate"] == DBNull.Value ? "" : Utils.FormatRate(r["TargetRate"], r["RateBasis"]))</td>
+            <td><span class="badge @Constants.EnquiryStatusCss(Utils.ToInt(r["StatusID"]))">@Constants.EnquiryStatusName(Utils.ToInt(r["StatusID"]))</span></td>
+            <td>@r["OfferCount"]</td><td title="@r["BrokerName"]">@r["BrokerInitials"]</td>
+        </tr>
+    }
+    </tbody>
+</table>

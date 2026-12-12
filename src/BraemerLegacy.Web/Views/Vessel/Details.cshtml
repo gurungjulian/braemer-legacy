@@ -1,0 +1,54 @@
+@{
+    DataRow v = ViewBag.Vessel;
+    ViewData["Title"] = v["VesselName"];
+    DataTable fixtures = ViewBag.Fixtures;
+}
+<h2>MV @v["VesselName"] <small class="text-muted fs-6">IMO @v["IMONumber"] &middot; @v["TypeName"]</small></h2>
+<div class="row">
+    <div class="col-lg-4">
+        <div class="panel">
+            <div class="panel-title">Particulars</div>
+            <dl class="row dl-tight mb-0">
+                <dt class="col-5">DWT</dt><dd class="col-7">@Utils.ToInt(v["DWT"]).ToString("#,##0")</dd>
+                <dt class="col-5">Built</dt><dd class="col-7">@v["YearBuilt"]</dd>
+                <dt class="col-5">Flag</dt><dd class="col-7">@v["Flag"]</dd>
+                <dt class="col-5">Owner</dt><dd class="col-7"><a href="/Company/Details/@v["OwnerCompanyID"]">@v["OwnerName"]</a></dd>
+                <dt class="col-5">Segment</dt><dd class="col-7">@v["Segment"]</dd>
+            </dl>
+        </div>
+        <div class="panel">
+            <div class="panel-title">Position</div>
+            <form method="post" action="/Vessel/UpdatePosition/@v["VesselID"]">
+                <label>Status</label>
+                <select name="VesselStatus" class="form-select form-select-sm mb-1">
+                    @foreach (string s in Constants.VESSEL_STATUSES) { <option selected="@(s == (string)v["VesselStatus"])">@s</option> }
+                </select>
+                <label>Open port</label>
+                <select name="OpenPortID" class="form-select form-select-sm mb-1"><option value=""></option>
+                    @foreach (DataRow p in LookupDAL.Ports.Rows) { <option value="@p["PortID"]" selected="@(Utils.ToStr(p["PortID"]) == Utils.ToStr(v["OpenPortID"]))">@p["PortName"] (@p["Region"])</option> }
+                </select>
+                <label>Open date</label>
+                <input type="date" name="OpenDate" value="@(Utils.ToDate(v["OpenDate"])?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm mb-1" />
+                <label>Remarks</label>
+                <input name="Remarks" value="@v["Remarks"]" class="form-control form-control-sm mb-2" />
+                <button class="btn btn-sm btn-primary">Update position</button>
+                <small class="text-muted ms-2">Last updated @Utils.FormatDate(v["LastPositionUpdate"])</small>
+            </form>
+        </div>
+    </div>
+    <div class="col-lg-8">
+        <div class="panel">
+            <div class="panel-title">Fixture history</div>
+            <table class="table table-sm mb-0">
+                <thead><tr><th>Ref</th><th>CP date</th><th>Charterer</th><th>Cargo</th><th>Route</th><th>Rate</th><th>Status</th></tr></thead>
+                @foreach (DataRow f in fixtures.Rows)
+                {
+                    <tr><td><a href="/Fixture/Details/@f["FixtureID"]">@f["FixtureRef"]</a></td><td>@Utils.FormatDate(f["CPDate"])</td><td>@f["ChartererName"]</td>
+                        <td>@f["Cargo"]</td><td>@f["LoadPort"] / @f["DischargePort"]</td><td>@Utils.FormatRate(f["FreightRate"], f["RateBasis"])</td>
+                        <td>@Constants.FixtureStatusName(Utils.ToInt(f["StatusID"]))</td></tr>
+                }
+                @if (fixtures.Rows.Count == 0) { <tr><td colspan="7" class="text-muted">No fixtures on record.</td></tr> }
+            </table>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,12 @@
+@model DataTable
+@{ ViewData["Title"] = "Fixtures by month"; }
+<h2>Fixtures by month @ViewBag.Year</h2>
+<form class="filter-bar" method="get">Year <select name="year" class="form-select" onchange="this.form.submit()">
+    @for (int y = DateTime.Now.Year; y >= 2024; y--) { <option selected="@(y.ToString() == (string)ViewBag.Year)">@y</option> }</select></form>
+<table class="table table-sm table-striped" style="max-width: 700px">
+    <thead><tr><th>Month</th><th>Segment</th><th>Fixtures</th><th class="text-end">Gross freight USD</th></tr></thead>
+    @foreach (DataRow r in Model.Rows)
+    {
+        <tr><td>@System.Globalization.CultureInfo.InvariantCulture.DateTimeFormat.GetAbbreviatedMonthName(Utils.ToInt(r["Month"]))</td><td>@r["Segment"]</td><td>@r["Fixtures"]</td><td class="text-end">@Utils.FormatMoney(r["GrossFreight"])</td></tr>
+    }
+</table>

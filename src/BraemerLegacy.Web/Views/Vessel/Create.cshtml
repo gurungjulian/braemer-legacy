@@ -1,0 +1,19 @@
+@{
+    ViewData["Title"] = "New vessel";
+    DataTable owners = ViewBag.Owners;
+}
+<h2>New vessel</h2>
+<form method="post" class="panel" style="max-width: 600px">
+    <div class="row g-2">
+        <div class="col-4"><label>IMO number *</label><input name="IMONumber" maxlength="7" class="form-control form-control-sm" /></div>
+        <div class="col-8"><label>Vessel name *</label><input name="VesselName" class="form-control form-control-sm" /></div>
+        <div class="col-6"><label>Type *</label><select name="VesselTypeID" class="form-select form-select-sm">
+            @foreach (DataRow t in LookupDAL.VesselTypes.Rows) { <option value="@t["VesselTypeID"]">@t["TypeName"] (@t["Segment"])</option> }</select></div>
+        <div class="col-3"><label>DWT *</label><input name="DWT" type="number" class="form-control form-control-sm" /></div>
+        <div class="col-3"><label>Built</label><input name="YearBuilt" type="number" class="form-control form-control-sm" /></div>
+        <div class="col-6"><label>Flag</label><input name="Flag" class="form-control form-control-sm" /></div>
+        <div class="col-6"><label>Owner</label><select name="OwnerCompanyID" class="form-select form-select-sm"><option value=""></option>
+            @foreach (DataRow o in owners.Rows) { <option value="@o["CompanyID"]">@o["CompanyName"]</option> }</select></div>
+        <div class="col-12"><button class="btn btn-sm btn-primary">Save</button></div>
+    </div>
+</form>

@@ -1,0 +1,33 @@
+@model DataTable
+@{ ViewData["Title"] = "Commissions"; }
+<h2>Commission invoices</h2>
+<form class="filter-bar" method="get">
+    <label><input type="checkbox" name="all" value="1" checked="@((string)ViewBag.All == "1")" onchange="this.form.submit()" /> Show all (incl. paid)</label>
+    <span class="float-end">Outstanding <b>$@(((decimal)ViewBag.TotalOutstanding).ToString("#,##0"))</b> &middot; Overdue <b class="text-overdue">$@(((decimal)ViewBag.TotalOverdue).ToString("#,##0"))</b></span>
+</form>
+<table class="table table-sm table-striped">
+    <thead><tr><th>Invoice</th><th>Date</th><th>Fixture</th><th>Vessel</th><th>Payer</th><th class="text-end">Amount</th><th>Due</th><th>Days o/d</th><th>Status</th><th>Splits</th><th></th></tr></thead>
+    <tbody>
+    @foreach (DataRow r in Model.Rows)
+    {
+        string st = (string)r["InvoiceStatus"];
+        <tr>
+            <td>@r["InvoiceNo"]</td><td>@Utils.FormatDate(r["InvoiceDate"])</td><td><a href="/Fixture/Details/@r["FixtureID"]">@r["FixtureRef"]</a></td>
+            <td>@r["VesselName"]</td><td>@r["PayerName"]</td><td class="text-end">@r["Currency"] @Utils.FormatMoney(r["Amount"])</td>
+            <td>@Utils.FormatDate(r["DueDate"])</td>
+            <td class="@(st == "OVERDUE" ? "text-overdue" : "")">@(st == "RAISED" || st == "OVERDUE" ? Math.Max(0, Utils.ToInt(r["DaysOverdue"])).ToString() : "")</td>
+            <td>@st @(r["PaidDate"] != DBNull.Value ? "(" + Utils.FormatDate(r["PaidDate"]) + ")" : "")</td><td><small>@r["Splits"]</small></td>
+            <td class="text-nowrap">
+                @if ((st == "RAISED" || st == "OVERDUE") && ViewBag.IsAccounts == true)
+                {
+                    <form method="post" action="/Commission/MarkPaid/@r["CommissionID"]" class="d-inline"><button class="btn btn-sm btn-outline-success py-0">Paid</button></form>
+                    @if (ViewBag.IsAdmin == true)
+                    {
+                        <form method="post" action="/Commission/WriteOff/@r["CommissionID"]" class="d-inline"><button class="btn btn-sm btn-outline-danger py-0" data-confirm="Write off this invoice?">W/O</button></form>
+                    }
+                }
+            </td>
+        </tr>
+    }
+    </tbody>
+</table>

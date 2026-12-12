@@ -1,0 +1,72 @@
+@{
+    ViewData["Title"] = "Dashboard";
+    DataRow s = ViewBag.Stats;
+    DataTable mine = ViewBag.MyEnquiries;
+    DataTable subs = ViewBag.OnSubs;
+    DataTable recent = ViewBag.RecentActivity;
+    DataTable market = ViewBag.MarketNotes;
+}
+<h2>Dashboard <small class="text-muted fs-6">Good @(DateTime.Now.Hour < 12 ? "morning" : "afternoon"), @ViewBag.FullName</small></h2>
+<div class="row g-2 mb-3">
+    <div class="col-md-3 col-6"><div class="stat-box"><div class="num">@s["LiveEnquiries"]</div><div class="lbl">Live enquiries (@s["MyLiveEnquiries"] mine)</div></div></div>
+    <div class="col-md-3 col-6"><div class="stat-box"><div class="num">@s["OnSubs"]</div><div class="lbl">Fixtures on subs</div></div></div>
+    <div class="col-md-3 col-6"><div class="stat-box"><div class="num">@s["FixturesYTD"]</div><div class="lbl">Fixtures YTD</div></div></div>
+    <div class="col-md-3 col-6"><div class="stat-box"><div class="num">$@Utils.ToDecimal(s["CommissionYTD"]).ToString("#,##0")</div><div class="lbl">Commission invoiced YTD</div></div></div>
+    <div class="col-md-3 col-6"><div class="stat-box warn"><div class="num">$@Utils.ToDecimal(s["CommissionOutstanding"]).ToString("#,##0")</div><div class="lbl">Commission outstanding</div></div></div>
+    <div class="col-md-3 col-6"><div class="stat-box warn"><div class="num"><a href="/Report/Kyc">@s["KycAttention"]</a></div><div class="lbl">Companies needing KYC attention</div></div></div>
+    <div class="col-md-3 col-6"><div class="stat-box"><div class="num"><a href="/Vessel/Index">@s["OpenNext14Days"]</a></div><div class="lbl">Vessels open next 14 days</div></div></div>
+</div>
+<div class="row">
+    <div class="col-lg-7">
+        <div class="panel">
+            <div class="panel-title">My live enquiries <a href="/Enquiry/Create" class="btn btn-sm btn-primary float-end py-0">+ New enquiry</a></div>
+            <table class="table table-sm table-hover mb-0">
+                <thead><tr><th>Ref</th><th>Charterer</th><th>Type</th><th>Cargo</th><th>Load</th><th>Laycan</th><th>Status</th><th>Offers</th></tr></thead>
+                <tbody>
+                @foreach (DataRow r in mine.Rows)
+                {
+                    <tr>
+                        <td><a href="/Enquiry/Details/@r["EnquiryID"]">@r["EnquiryRef"]</a></td>
+                        <td>@r["Charterer"]</td><td>@r["TypeCode"]</td><td>@r["Cargo"]</td><td>@r["LoadPort"]</td>
+                        <td class="text-nowrap">@Utils.FormatDate(r["LaycanFrom"])</td>
+                        <td><span class="badge @Constants.EnquiryStatusCss(Utils.ToInt(r["StatusID"]))">@Constants.EnquiryStatusName(Utils.ToInt(r["StatusID"]))</span></td>
+                        <td>@r["OfferCount"]</td>
+                    </tr>
+                }
+                @if (mine.Rows.Count == 0) { <tr><td colspan="8" class="text-muted">You have no live enquiries.</td></tr> }
+                </tbody>
+            </table>
+        </div>
+        <div class="panel">
+            <div class="panel-title">On subjects (all desks)</div>
+            <table class="table table-sm mb-0">
+                <thead><tr><th>Ref</th><th>Vessel</th><th>Charterer</th><th>Rate</th><th>Broker</th></tr></thead>
+                <tbody>
+                @foreach (DataRow r in subs.Rows)
+                {
+                    <tr><td><a href="/Fixture/Details/@r["FixtureID"]">@r["FixtureRef"]</a></td><td>@r["VesselName"]</td><td>@r["ChartererName"]</td>
+                        <td>@Utils.FormatRate(r["FreightRate"], r["RateBasis"])</td><td>@r["BrokerInitials"]</td></tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="panel">
+            <div class="panel-title">Market notes</div>
+            @foreach (DataRow r in market.Rows)
+            {
+                <div class="mb-1"><b>@Utils.FormatDate(r["ActivityDate"])</b> @r["Subject"] <small class="text-muted">(@r["UserInitials"])</small></div>
+            }
+        </div>
+        <div class="panel">
+            <div class="panel-title">Recent activity</div>
+            <table class="table table-sm mb-0">
+                @foreach (DataRow r in recent.Rows)
+                {
+                    <tr><td class="text-nowrap">@Utils.FormatDate(r["ActivityDate"])</td><td>@r["ActivityType"]</td><td>@r["Subject"]</td><td>@r["UserInitials"]</td></tr>
+                }
+            </table>
+        </div>
+    </div>
+</div>

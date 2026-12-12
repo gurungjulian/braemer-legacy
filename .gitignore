@@ -1,0 +1,9 @@
+bin/
+obj/
+*.user
+.vs/
+*.db
+*.db-journal
+App_Data/logs/
+App_Data/exports/
+TestResults/

@@ -1,0 +1,23 @@
+/* BraemerLegacy styles - "corporate blue" theme from the 2014 redesign */
+body { font-family: Tahoma, Verdana, Segoe UI, sans-serif; font-size: 13px; background: #eef1f5; }
+.fd-navbar { background: linear-gradient(#1f4e79, #163a5c); border-bottom: 3px solid #f0a500; }
+.fd-version { font-size: 10px; color: #9cc3e6; }
+.env-banner { background: #f0a500; color: #000; text-align: center; font-weight: bold; font-size: 11px; padding: 2px; }
+.fd-footer { margin-top: 30px; padding: 8px 15px; font-size: 11px; color: #666; border-top: 1px solid #ccc; background: #f7f7f7; }
+h2 { font-size: 20px; color: #1f4e79; border-bottom: 1px solid #c9d3df; padding-bottom: 4px; margin-bottom: 12px; }
+h4 { font-size: 15px; color: #1f4e79; margin-top: 12px; }
+.table { background: #fff; font-size: 12px; }
+.table thead th { background: #dbe5f1; color: #1f4e79; white-space: nowrap; }
+.table-sm td, .table-sm th { padding: 3px 6px; }
+.panel { background: #fff; border: 1px solid #c9d3df; padding: 10px; margin-bottom: 12px; }
+.panel-title { font-weight: bold; color: #1f4e79; margin-bottom: 6px; border-bottom: 1px dotted #c9d3df; }
+.stat-box { background: #fff; border: 1px solid #c9d3df; border-left: 5px solid #1f4e79; padding: 8px 12px; }
+.stat-box .num { font-size: 22px; font-weight: bold; color: #1f4e79; }
+.stat-box .lbl { font-size: 11px; color: #666; text-transform: uppercase; }
+.stat-box.warn { border-left-color: #c0392b; }
+.recap { font-family: Consolas, "Courier New", monospace; font-size: 12px; background: #fffef0; border: 1px dashed #b5a642; padding: 10px; white-space: pre; }
+.filter-bar { background: #fff; border: 1px solid #c9d3df; padding: 6px 8px; margin-bottom: 8px; }
+.filter-bar .form-control, .filter-bar .form-select { font-size: 12px; padding: 2px 6px; height: auto; display: inline-block; width: auto; }
+.dl-tight dt { font-weight: normal; color: #666; } .dl-tight dd { font-weight: bold; margin-bottom: 4px; }
+.text-overdue { color: #c0392b; font-weight: bold; }
+.login-box { max-width: 360px; margin: 80px auto; background: #fff; border: 1px solid #c9d3df; padding: 20px; }

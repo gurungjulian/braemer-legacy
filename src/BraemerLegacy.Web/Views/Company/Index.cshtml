@@ -1,0 +1,48 @@
+@model DataTable
+@{
+    ViewData["Title"] = "Companies";
+    DataTable countries = ViewBag.Countries;
+    int page = ViewBag.Page; int pages = ViewBag.TotalPages;
+    string qs = "q=" + Uri.EscapeDataString((string)ViewBag.Q ?? "") + "&type=" + ViewBag.Type + "&country=" + Uri.EscapeDataString((string)ViewBag.Country ?? "") + "&inactive=" + ViewBag.Inactive;
+}
+<h2>Companies <a href="/Company/Edit" class="btn btn-sm btn-primary float-end">+ New company</a></h2>
+<form class="filter-bar" method="get">
+    <input name="q" value="@ViewBag.Q" class="form-control" placeholder="Name..." />
+    <select name="type" class="form-select"><option value="">All types</option>
+        @foreach (string t in Constants.COMPANY_TYPES) { <option selected="@(t == (string)ViewBag.Type)">@t</option> }
+    </select>
+    <select name="country" class="form-select"><option value="">All countries</option>
+        @foreach (DataRow c in countries.Rows) { <option selected="@((string)c["Country"] == (string)ViewBag.Country)">@c["Country"]</option> }
+    </select>
+    <label><input type="checkbox" name="inactive" value="true" checked="@((bool)ViewBag.Inactive)" /> Show inactive</label>
+    <button class="btn btn-sm btn-secondary">Search</button>
+    <span class="float-end text-muted">@ViewBag.TotalCount companies</span>
+</form>
+<table class="table table-sm table-striped table-hover">
+    <thead><tr>
+        <th><a href="?@qs&sort=CompanyName">Name</a></th><th>Short</th><th>Type</th>
+        <th><a href="?@qs&sort=Country">Country</a></th><th>City</th>
+        <th><a href="?@qs&sort=CreditRating">Credit</a></th>
+        <th><a href="?@qs&sort=KYCStatus">KYC</a></th><th><a href="?@qs&sort=KYCExpiryDate">KYC expiry</a></th>
+        <th>Account mgr</th><th><a href="?@qs&sort=FixtureCount desc">Fixtures</a></th>
+    </tr></thead>
+    <tbody>
+    @foreach (DataRow r in Model.Rows)
+    {
+        DateTime? exp = Utils.ToDate(r["KYCExpiryDate"]);
+        <tr class="@(Utils.ToInt(r["IsActive"]) == 0 ? "text-muted" : "")">
+            <td><a href="/Company/Details/@r["CompanyID"]">@r["CompanyName"]</a></td>
+            <td>@r["ShortName"]</td><td>@r["CompanyType"]</td><td>@r["Country"]</td><td>@r["City"]</td><td>@r["CreditRating"]</td>
+            <td class="@((string)r["KYCStatus"] != "APPROVED" ? "text-overdue" : "")">@r["KYCStatus"]</td>
+            <td class="@(exp.HasValue && exp < DateTime.Today.AddDays(30) ? "text-overdue" : "")">@Utils.FormatDate(r["KYCExpiryDate"])</td>
+            <td>@r["AccountManager"]</td><td>@r["FixtureCount"]</td>
+        </tr>
+    }
+    </tbody>
+</table>
+<nav>
+    @for (int i = 1; i <= pages; i++)
+    {
+        if (i == page) { <b class="me-1">[@i]</b> } else { <a class="me-1" href="?@qs&sort=@ViewBag.Sort&page=@i">@i</a> }
+    }
+</nav>

@@ -1,0 +1,12 @@
+@{ ViewData["Title"] = "Reports"; }
+<h2>Reports</h2>
+<div class="panel" style="max-width: 600px">
+    <ul class="mb-0">
+        <li><a href="/Report/BrokerLeague">Broker league table</a> - commission credited per broker</li>
+        <li><a href="/Report/FixturesByMonth">Fixtures by month</a> - volume and gross freight by segment</li>
+        <li><a href="/Report/Kyc">KYC attention list</a> - companies with pending / expiring KYC</li>
+        <li><a href="/Fixture/Export">Fixture export (all years)</a> - CSV</li>
+        <li><a href="/Services/BraemerLegacyService.asmx/GetPositionList?apiKey=fd-legacy-key">Position list XML feed</a> - used by the market report generator</li>
+        @if (ViewBag.IsAdmin == true) { <li><a href="/Report/Audit">Audit log</a></li> }
+    </ul>
+</div>

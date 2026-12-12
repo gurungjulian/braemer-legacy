@@ -1,0 +1,24 @@
+@model DataTable
+@{ ViewData["Title"] = "Activity"; }
+<h2>Activity</h2>
+<form class="filter-bar" method="get">
+    <select name="type" class="form-select" onchange="this.form.submit()"><option value="">All types</option>
+        @foreach (string t in Constants.ACTIVITY_TYPES) { <option selected="@(t == (string)ViewBag.Type)">@t</option> }</select>
+    <span class="text-muted ms-2">Showing latest @Model.Rows.Count</span>
+</form>
+<table class="table table-sm table-striped">
+    <thead><tr><th>Date</th><th>Type</th><th>Company</th><th>Contact</th><th>Subject</th><th>Notes</th><th>Link</th><th>By</th></tr></thead>
+    @foreach (DataRow r in Model.Rows)
+    {
+        <tr>
+            <td class="text-nowrap">@(Utils.ToDate(r["ActivityDate"])?.ToString("dd-MMM-yy HH:mm"))</td><td>@r["ActivityType"]</td>
+            <td>@if (r["CompanyID"] != DBNull.Value) { <a href="/Company/Details/@r["CompanyID"]">@r["CompanyName"]</a> }</td>
+            <td>@r["ContactName"]</td><td>@r["Subject"]</td><td><small>@r["Notes"]</small></td>
+            <td>
+                @if (r["EnquiryID"] != DBNull.Value) { <a href="/Enquiry/Details/@r["EnquiryID"]">@r["EnquiryRef"]</a> }
+                @if (r["FixtureID"] != DBNull.Value) { <a href="/Fixture/Details/@r["FixtureID"]">@r["FixtureRef"]</a> }
+            </td>
+            <td>@r["UserInitials"]</td>
+        </tr>
+    }
+</table>

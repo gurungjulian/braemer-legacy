@@ -1,0 +1,10 @@
+@model DataTable
+@{ ViewData["Title"] = "Audit log"; }
+<h2>Audit log (last 200)</h2>
+<table class="table table-sm table-striped">
+    <thead><tr><th>ID</th><th>When</th><th>Table</th><th>Record</th><th>Action</th><th>Old</th><th>New</th><th>By</th></tr></thead>
+    @foreach (DataRow r in Model.Rows)
+    {
+        <tr><td>@r["AuditID"]</td><td>@r["ChangedDate"]</td><td>@r["TableName"]</td><td>@r["RecordID"]</td><td>@r["Action"]</td><td>@r["OldValue"]</td><td>@r["NewValue"]</td><td>@r["ChangedBy"]</td></tr>
+    }
+</table>

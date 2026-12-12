@@ -1,0 +1,15 @@
+@model DataTable
+@{ ViewData["Title"] = "Broker league"; decimal total = 0; int rank = 0; }
+<h2>Broker league table @ViewBag.Year</h2>
+<form class="filter-bar" method="get">Year <select name="year" class="form-select" onchange="this.form.submit()">
+    @for (int y = DateTime.Now.Year; y >= 2024; y--) { <option selected="@(y.ToString() == (string)ViewBag.Year)">@y</option> }</select></form>
+<table class="table table-sm table-striped" style="max-width: 900px">
+    <thead><tr><th>#</th><th>Broker</th><th>Office</th><th>Desk</th><th>Fixtures</th><th class="text-end">Commission (USD)</th><th class="text-end">Collected</th></tr></thead>
+    @foreach (DataRow r in Model.Rows)
+    {
+        rank++; total += Utils.ToDecimal(r["CommissionUSD"]);
+        <tr><td>@rank</td><td>@r["FullName"]</td><td>@r["OfficeCode"]</td><td>@r["Desk"]</td><td>@r["Fixtures"]</td>
+            <td class="text-end">@Utils.FormatMoney(r["CommissionUSD"])</td><td class="text-end">@Utils.FormatMoney(r["CollectedUSD"])</td></tr>
+    }
+    <tr class="fw-bold"><td colspan="5">Total</td><td class="text-end">@total.ToString("#,##0.00")</td><td></td></tr>
+</table>

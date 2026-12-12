@@ -1,0 +1,48 @@
+@{
+    ViewData["Title"] = "Admin";
+    DataTable users = ViewBag.Users;
+    DataTable settings = ViewBag.Settings;
+}
+<h2>Administration</h2>
+<div class="row">
+    <div class="col-lg-8">
+        <div class="panel">
+            <div class="panel-title">Users</div>
+            <table class="table table-sm mb-0">
+                <thead><tr><th>User</th><th>Name</th><th>Office</th><th>Desk</th><th>Roles</th><th>Last login</th><th>Active</th><th></th></tr></thead>
+                @foreach (DataRow u in users.Rows)
+                {
+                    bool active = Utils.ToInt(u["IsActive"]) == 1;
+                    <tr class="@(active ? "" : "text-muted")">
+                        <td>@u["UserName"]</td><td>@u["FullName"]</td><td>@u["OfficeCode"]</td><td>@u["Desk"]</td><td>@u["Roles"]</td>
+                        <td>@Utils.FormatDate(u["LastLoginDate"])</td><td>@(active ? "Yes" : "No")</td>
+                        <td class="text-nowrap">
+                            <form method="post" action="/Admin/ToggleUser/@u["UserID"]" class="d-inline"><input type="hidden" name="active" value="@(!active)" />
+                                <button class="btn btn-sm btn-link p-0">@(active ? "Disable" : "Enable")</button></form>
+                            | <form method="post" action="/Admin/ResetPassword/@u["UserID"]" class="d-inline"><button class="btn btn-sm btn-link p-0" data-confirm="Reset password to default?">Reset pwd</button></form>
+                        </td>
+                    </tr>
+                }
+            </table>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="panel">
+            <div class="panel-title">System settings</div>
+            @foreach (DataRow s in settings.Rows)
+            {
+                <form method="post" action="/Admin/SaveSetting" class="row g-1 mb-1">
+                    <input type="hidden" name="key" value="@s["SettingKey"]" />
+                    <div class="col-5 small pt-1">@s["SettingKey"]</div>
+                    <div class="col-5"><input name="value" value="@s["SettingValue"]" class="form-control form-control-sm" /></div>
+                    <div class="col-2"><button class="btn btn-sm btn-outline-primary py-0">Save</button></div>
+                </form>
+            }
+            <form method="post" action="/Admin/ClearCache" class="mt-2"><button class="btn btn-sm btn-outline-secondary">Clear lookup cache</button></form>
+        </div>
+        <div class="panel">
+            <div class="panel-title">Server info</div>
+            <small>Config: @ConfigurationManager.ConfigPath<br />DB: @SqlHelper.ConnectionString<br />.NET: @Environment.Version</small>
+        </div>
+    </div>
+</div>

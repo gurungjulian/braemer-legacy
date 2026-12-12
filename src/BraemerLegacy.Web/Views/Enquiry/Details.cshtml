@@ -1,0 +1,120 @@
+@{
+    DataRow e = ViewBag.Enquiry;
+    ViewData["Title"] = e["EnquiryRef"];
+    DataTable offers = ViewBag.Offers;
+    DataTable matches = ViewBag.Matches;
+    DataTable vessels = ViewBag.Vessels;
+    DataRow fixture = ViewBag.Fixture;
+    int status = Utils.ToInt(e["StatusID"]);
+    bool live = status == Constants.ENQ_OPEN || status == Constants.ENQ_WORKING;
+    ViewData["Activity"] = ViewBag.Activity;
+    ViewData["CompanyID"] = e["ChartererCompanyID"];
+    ViewData["EnquiryID"] = e["EnquiryID"];
+    ViewData["ReturnUrl"] = "/Enquiry/Details/" + e["EnquiryID"];
+}
+<h2>@e["EnquiryRef"] <span class="badge @Constants.EnquiryStatusCss(status) fs-6">@Constants.EnquiryStatusName(status)</span>
+    <small class="text-muted fs-6">@e["Charterer"] &middot; @e["CharterType"] &middot; @e["Desk"]</small>
+    @if (live)
+    {
+        <form method="post" action="/Enquiry/SetStatus/@e["EnquiryID"]" class="d-inline float-end">
+            <input type="hidden" name="status" value="6" /><button class="btn btn-sm btn-outline-danger" data-confirm="Withdraw this enquiry?">Withdraw</button>
+        </form>
+    }
+    else if (status == Constants.ENQ_WITHDRAWN || status == Constants.ENQ_FAILED)
+    {
+        <form method="post" action="/Enquiry/SetStatus/@e["EnquiryID"]" class="d-inline float-end">
+            <input type="hidden" name="status" value="1" /><button class="btn btn-sm btn-outline-primary">Re-open</button>
+        </form>
+    }
+</h2>
+@if ((string)e["ChartererKYC"] != "APPROVED") { <div class="alert alert-warning py-1">&#9888; Charterer KYC is @e["ChartererKYC"].</div> }
+@if (fixture != null) { <div class="alert alert-info py-1">Fixture: <a href="/Fixture/Details/@fixture["FixtureID"]">@fixture["FixtureRef"]</a> (@Constants.FixtureStatusName(Utils.ToInt(fixture["StatusID"])))</div> }
+<div class="row">
+    <div class="col-lg-4">
+        <div class="panel">
+            <div class="panel-title">Enquiry</div>
+            <dl class="row dl-tight mb-0">
+                <dt class="col-5">Charterer</dt><dd class="col-7"><a href="/Company/Details/@e["ChartererCompanyID"]">@e["Charterer"]</a></dd>
+                <dt class="col-5">Contact</dt><dd class="col-7">@e["ContactName"]</dd>
+                <dt class="col-5">Vessel type</dt><dd class="col-7">@e["TypeName"]</dd>
+                @if ((string)e["CharterType"] == "TC")
+                {
+                    <dt class="col-5">Period</dt><dd class="col-7">@e["DurationDays"] days</dd>
+                    <dt class="col-5">Delivery</dt><dd class="col-7">@e["LoadPort"]</dd>
+                }
+                else
+                {
+                    <dt class="col-5">Cargo</dt><dd class="col-7">@Utils.ToInt(e["Quantity"]).ToString("#,##0") mt @e["Cargo"] (@e["QuantityTolerancePct"]% MOLOO)</dd>
+                    <dt class="col-5">Load</dt><dd class="col-7">@e["LoadPort"] (@e["LoadRegion"])</dd>
+                    <dt class="col-5">Discharge</dt><dd class="col-7">@e["DischargePort"]</dd>
+                }
+                <dt class="col-5">Laycan</dt><dd class="col-7">@Utils.FormatDate(e["LaycanFrom"]) - @Utils.FormatDate(e["LaycanTo"])</dd>
+                <dt class="col-5">Target</dt><dd class="col-7">@(e["TargetRate"] == DBNull.Value ? "-" : Utils.FormatRate(e["TargetRate"], e["RateBasis"]))</dd>
+                <dt class="col-5">Broker</dt><dd class="col-7">@e["BrokerName"]</dd>
+                <dt class="col-5">Entered</dt><dd class="col-7">@Utils.FormatDate(e["CreatedDate"]) by @e["CreatedBy"]</dd>
+            </dl>
+            @if (e["Remarks"] != DBNull.Value) { <p class="mt-2 mb-0"><i>@e["Remarks"]</i></p> }
+        </div>
+        @if (live)
+        {
+            <div class="panel">
+                <div class="panel-title">Record offer</div>
+                <form method="post" action="/Enquiry/AddOffer/@e["EnquiryID"]" class="row g-1">
+                    <div class="col-12"><select name="VesselID" class="form-select form-select-sm"><option value="">-- vessel --</option>
+                        @foreach (DataRow v in vessels.Rows) { <option value="@v["VesselID"]">@v["VesselName"] (@v["TypeCode"] @Utils.ToInt(v["DWT"]).ToString("#,##0"))</option> }</select></div>
+                    <div class="col-6"><select name="OfferType" class="form-select form-select-sm">@foreach (string t in Constants.OFFER_TYPES) { <option>@t</option> }</select></div>
+                    <div class="col-6"><select name="RateBasis" class="form-select form-select-sm">@foreach (string b in Constants.RATE_BASES) { <option selected="@(b == Utils.ToStr(e["RateBasis"]))">@b</option> }</select></div>
+                    <div class="col-6"><input name="FreightRate" class="form-control form-control-sm" placeholder="Rate" /></div>
+                    <div class="col-6"><input name="DemurrageRate" class="form-control form-control-sm" placeholder="Demurrage /day" /></div>
+                    <div class="col-4"><input name="AddressCommPct" value="3.75" class="form-control form-control-sm" title="Address comm %" /></div>
+                    <div class="col-4"><input name="BrokeragePct" value="1.25" class="form-control form-control-sm" title="Brokerage %" /></div>
+                    <div class="col-4"><input name="ExpiryHours" value="4" class="form-control form-control-sm" title="Expires in (hours)" /></div>
+                    <div class="col-12"><input name="Remarks" class="form-control form-control-sm" placeholder="Remarks" /></div>
+                    <div class="col-12"><button class="btn btn-sm btn-primary">Add offer</button></div>
+                </form>
+            </div>
+        }
+    </div>
+    <div class="col-lg-8">
+        <div class="panel">
+            <div class="panel-title">Offers</div>
+            <table class="table table-sm mb-0">
+                <thead><tr><th>Date</th><th>Vessel</th><th>Owner</th><th>Type</th><th>Rate</th><th>Dem</th><th>Comm</th><th>Status</th><th></th></tr></thead>
+                @foreach (DataRow o in offers.Rows)
+                {
+                    <tr>
+                        <td>@Utils.FormatDate(o["OfferedDate"])</td><td>@o["VesselName"] <small>(@o["YearBuilt"])</small></td><td>@o["OwnerName"]</td><td>@o["OfferType"]</td>
+                        <td>@Utils.FormatRate(o["FreightRate"], o["RateBasis"])</td><td>@Utils.FormatMoney(o["DemurrageRate"])</td>
+                        <td>@o["AddressCommPct"] + @o["BrokeragePct"]</td><td>@o["OfferStatus"]</td>
+                        <td>
+                            @if (live && (string)o["OfferStatus"] == "LIVE")
+                            {
+                                <form method="post" action="/Enquiry/AcceptOffer/@e["EnquiryID"]"><input type="hidden" name="offerId" value="@o["OfferID"]" />
+                                    <button class="btn btn-sm btn-success py-0" data-confirm="Accept this offer and put the fixture on subjects?">Accept</button></form>
+                            }
+                        </td>
+                    </tr>
+                }
+                @if (offers.Rows.Count == 0) { <tr><td colspan="9" class="text-muted">No offers yet.</td></tr> }
+            </table>
+        </div>
+        @if (matches != null)
+        {
+            <div class="panel">
+                <div class="panel-title">Suggested tonnage <small class="text-muted">(open within laycan &plusmn; window, owner KYC approved)</small></div>
+                <table class="table table-sm mb-0">
+                    <thead><tr><th>Vessel</th><th>Type</th><th>DWT</th><th>Built</th><th>Owner</th><th>Open</th><th>Date</th><th>&Delta; days</th></tr></thead>
+                    @foreach (DataRow m in matches.Rows)
+                    {
+                        <tr class="@(Utils.ToInt(m["SameRegion"]) == 1 ? "table-success" : "")">
+                            <td><a href="/Vessel/Details/@m["VesselID"]">@m["VesselName"]</a></td><td>@m["TypeCode"]</td><td>@Utils.ToInt(m["DWT"]).ToString("#,##0")</td>
+                            <td>@m["YearBuilt"]</td><td>@m["OwnerName"]</td><td>@m["OpenPort"] (@m["OpenRegion"])</td><td>@Utils.FormatDate(m["OpenDate"])</td><td>@m["DaysFromLaycan"]</td>
+                        </tr>
+                    }
+                    @if (matches.Rows.Count == 0) { <tr><td colspan="8" class="text-muted">No matching open tonnage.</td></tr> }
+                </table>
+            </div>
+        }
+        <partial name="_ActivityBox" />
+    </div>
+</div>

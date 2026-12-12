@@ -1,0 +1,45 @@
+@model DataTable
+@{
+    ViewData["Title"] = "Position list";
+    DataTable regions = ViewBag.Regions;
+    string lastSeg = null;
+}
+<h2>Position list <a href="/Vessel/Create" class="btn btn-sm btn-outline-primary float-end">+ Vessel</a>
+    <a href="/Vessel/Export?segment=@ViewBag.Segment" class="btn btn-sm btn-outline-secondary float-end me-1">Export to Excel</a></h2>
+<form class="filter-bar" method="get">
+    <input name="q" value="@ViewBag.Q" class="form-control" placeholder="Name / IMO" />
+    <select name="segment" class="form-select"><option value="">All segments</option>
+        @foreach (string d in Constants.DESKS) { <option selected="@(d == (string)ViewBag.Segment)">@d</option> }
+    </select>
+    <select name="type" class="form-select"><option value="">All types</option>
+        @foreach (DataRow t in LookupDAL.VesselTypes.Rows) { <option value="@t["VesselTypeID"]" selected="@(Utils.ToInt(t["VesselTypeID"]) == (ViewBag.Type ?? 0))">@t["TypeName"]</option> }
+    </select>
+    <select name="region" class="form-select"><option value="">All regions</option>
+        @foreach (DataRow r in regions.Rows) { <option selected="@((string)r["Region"] == (string)ViewBag.Region)">@r["Region"]</option> }
+    </select>
+    Open <input type="date" name="from" value="@(((DateTime?)ViewBag.From)?.ToString("yyyy-MM-dd"))" class="form-control" />
+    to <input type="date" name="to" value="@(((DateTime?)ViewBag.To)?.ToString("yyyy-MM-dd"))" class="form-control" />
+    <button class="btn btn-sm btn-secondary">Filter</button>
+    <span class="float-end text-muted">@Model.Rows.Count vessels</span>
+</form>
+<table class="table table-sm table-hover">
+    <thead><tr><th>Vessel</th><th>Type</th><th>DWT</th><th>Built</th><th>Flag</th><th>Owner</th><th>Open port</th><th>Region</th><th>Open date</th><th>Status</th><th>Updated</th><th>Remarks</th></tr></thead>
+    <tbody>
+    @foreach (DataRow r in Model.Rows)
+    {
+        if ((string)r["Segment"] != lastSeg)
+        {
+            lastSeg = (string)r["Segment"];
+            <tr class="table-secondary"><td colspan="12"><b>@lastSeg</b></td></tr>
+        }
+        DateTime? upd = Utils.ToDate(r["LastPositionUpdate"]);
+        <tr>
+            <td><a href="/Vessel/Details/@r["VesselID"]">@r["VesselName"]</a></td><td>@r["TypeCode"]</td><td>@Utils.ToInt(r["DWT"]).ToString("#,##0")</td>
+            <td>@r["YearBuilt"]</td><td>@r["Flag"]</td><td>@r["OwnerName"]</td><td>@r["OpenPort"]</td><td>@r["OpenRegion"]</td>
+            <td>@Utils.FormatDate(r["OpenDate"])</td><td>@r["VesselStatus"]</td>
+            <td class="@(upd.HasValue && upd < DateTime.Today.AddDays(-14) ? "text-overdue" : "")">@Utils.FormatDate(r["LastPositionUpdate"])</td>
+            <td><small>@r["Remarks"]</small></td>
+        </tr>
+    }
+    </tbody>
+</table>

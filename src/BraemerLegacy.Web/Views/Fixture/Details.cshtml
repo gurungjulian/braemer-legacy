@@ -1,0 +1,102 @@
+@{
+    DataRow f = ViewBag.Fixture;
+    ViewData["Title"] = f["FixtureRef"];
+    DataTable comms = ViewBag.Commissions;
+    DataTable audit = ViewBag.Audit;
+    DataTable brokers = ViewBag.Brokers;
+    int status = Utils.ToInt(f["StatusID"]);
+    ViewData["Activity"] = ViewBag.Activity;
+    ViewData["CompanyID"] = f["ChartererCompanyID"];
+    ViewData["EnquiryID"] = f["EnquiryID"];
+    ViewData["FixtureID"] = f["FixtureID"];
+    ViewData["ReturnUrl"] = "/Fixture/Details/" + f["FixtureID"];
+}
+<h2>@f["FixtureRef"] <span class="badge @Constants.FixtureStatusCss(status) fs-6">@Constants.FixtureStatusName(status)</span>
+    <small class="text-muted fs-6">MV @f["VesselName"] &middot; @f["ChartererName"]</small>
+    <span class="float-end">
+        @if (status == Constants.FIX_ON_SUBS)
+        {
+            <form method="post" action="/Fixture/LiftSubs/@f["FixtureID"]" class="d-inline"><button class="btn btn-sm btn-success" data-confirm="Lift subjects? This raises the commission invoice.">Lift subs</button></form>
+            <form method="post" action="/Fixture/FailSubs/@f["FixtureID"]" class="d-inline"><input name="reason" placeholder="Reason" class="form-control form-control-sm d-inline w-auto" />
+                <button class="btn btn-sm btn-danger" data-confirm="Fail this fixture?">Fail</button></form>
+        }
+        @if (status == Constants.FIX_FIXED)
+        {
+            <form method="post" action="/Fixture/Complete/@f["FixtureID"]" class="d-inline"><button class="btn btn-sm btn-outline-secondary">Mark completed</button></form>
+        }
+    </span>
+</h2>
+<div class="row">
+    <div class="col-lg-5">
+        <div class="panel">
+            <div class="panel-title">Main terms</div>
+            <dl class="row dl-tight mb-0">
+                <dt class="col-5">Enquiry</dt><dd class="col-7"><a href="/Enquiry/Details/@f["EnquiryID"]">@f["EnquiryRef"]</a></dd>
+                <dt class="col-5">Vessel</dt><dd class="col-7"><a href="/Vessel/Details/@f["VesselID"]">@f["VesselName"]</a> (@f["TypeCode"], @Utils.ToInt(f["DWT"]).ToString("#,##0") dwt)</dd>
+                <dt class="col-5">Owners</dt><dd class="col-7"><a href="/Company/Details/@f["OwnerCompanyID"]">@f["OwnerName"]</a></dd>
+                <dt class="col-5">Charterers</dt><dd class="col-7"><a href="/Company/Details/@f["ChartererCompanyID"]">@f["ChartererName"]</a></dd>
+                <dt class="col-5">CP form / date</dt><dd class="col-7">@f["CPForm"] / @Utils.FormatDate(f["CPDate"])</dd>
+                <dt class="col-5">Charter</dt><dd class="col-7">@f["CharterType"] @(f["CharterType"].ToString() == "TC" ? f["DurationDays"] + " days" : Utils.ToInt(f["Quantity"]).ToString("#,##0") + " mt " + f["Cargo"])</dd>
+                <dt class="col-5">Route</dt><dd class="col-7">@f["LoadPort"] @(f["DischargePort"] == DBNull.Value ? "" : "to " + f["DischargePort"])</dd>
+                <dt class="col-5">Laycan</dt><dd class="col-7">@Utils.FormatDate(f["LaycanFrom"]) - @Utils.FormatDate(f["LaycanTo"])</dd>
+                <dt class="col-5">Rate</dt><dd class="col-7">@Utils.FormatRate(f["FreightRate"], f["RateBasis"])</dd>
+                <dt class="col-5">Gross freight</dt><dd class="col-7">$@Utils.FormatMoney(f["GrossFreightUSD"])</dd>
+                <dt class="col-5">Commissions</dt><dd class="col-7">@f["AddressCommPct"]% address + @f["BrokeragePct"]% brokerage</dd>
+                <dt class="col-5">Our brokerage</dt><dd class="col-7">$@(((decimal)ViewBag.Commission).ToString("#,##0.00"))</dd>
+                <dt class="col-5">Net to owners</dt><dd class="col-7">$@(((decimal)ViewBag.NetFreight).ToString("#,##0.00"))</dd>
+                <dt class="col-5">Subs due</dt><dd class="col-7">@(Utils.ToDate(f["SubsDueDate"])?.ToString("dd-MMM-yy HH:mm"))</dd>
+                <dt class="col-5">Subs lifted</dt><dd class="col-7">@Utils.FormatDate(f["SubsLiftedDate"])</dd>
+                <dt class="col-5">Broker</dt><dd class="col-7">@f["BrokerName"]</dd>
+            </dl>
+            <form method="post" action="/Fixture/SaveRemarks/@f["FixtureID"]" class="mt-2">
+                <textarea name="remarks" rows="2" class="form-control form-control-sm" placeholder="Remarks">@f["Remarks"]</textarea>
+                <button class="btn btn-sm btn-outline-primary mt-1">Save remarks</button>
+            </form>
+        </div>
+        <div class="panel">
+            <div class="panel-title">Recap <button id="copyRecap" type="button" class="btn btn-sm btn-outline-secondary py-0 float-end">Copy</button></div>
+            <div class="recap" id="recapText">@ViewBag.Recap</div>
+        </div>
+    </div>
+    <div class="col-lg-7">
+        <div class="panel">
+            <div class="panel-title">Commission invoices</div>
+            <table class="table table-sm mb-0">
+                <thead><tr><th>Invoice</th><th>Payer</th><th class="text-end">Amount</th><th>Due</th><th>Status</th><th>Splits</th></tr></thead>
+                @foreach (DataRow c in comms.Rows)
+                {
+                    <tr><td>@c["InvoiceNo"]</td><td>@c["PayerName"]</td><td class="text-end">@c["Currency"] @Utils.FormatMoney(c["Amount"])</td>
+                        <td>@Utils.FormatDate(c["DueDate"])</td><td>@c["InvoiceStatus"]</td><td>@c["Splits"]</td></tr>
+                    @if (ViewBag.IsDeskHead == true)
+                    {
+                        DataTable splits = CommissionDAL.GetSplits(Utils.ToInt(c["CommissionID"]));   // query from the view, yes
+                        <tr><td colspan="6">
+                            <form method="post" action="/Fixture/SaveSplits/@f["FixtureID"]" class="row g-1">
+                                <input type="hidden" name="commissionId" value="@c["CommissionID"]" />
+                                @for (int i = 0; i < 3; i++)
+                                {
+                                    DataRow s = i < splits.Rows.Count ? splits.Rows[i] : null;
+                                    <div class="col-3"><select name="splitUser" class="form-select form-select-sm"><option value="0"></option>
+                                        @foreach (DataRow b in brokers.Rows) { <option value="@b["UserID"]" selected="@(s != null && Utils.ToInt(s["UserID"]) == Utils.ToInt(b["UserID"]))">@b["Initials"] - @b["FullName"]</option> }</select></div>
+                                    <div class="col-1"><input name="splitPct" value="@(s == null ? "0" : Utils.ToDecimal(s["SplitPct"]).ToString("0"))" class="form-control form-control-sm" /></div>
+                                }
+                                <div class="col-auto"><button class="btn btn-sm btn-outline-primary">Save splits</button></div>
+                            </form>
+                        </td></tr>
+                    }
+                }
+                @if (comms.Rows.Count == 0) { <tr><td colspan="6" class="text-muted">No invoice yet (raised automatically when subs are lifted).</td></tr> }
+            </table>
+        </div>
+        <partial name="_ActivityBox" />
+        <div class="panel">
+            <div class="panel-title">Audit trail</div>
+            <table class="table table-sm mb-0">
+                @foreach (DataRow a in audit.Rows)
+                {
+                    <tr><td>@a["ChangedDate"]</td><td>@a["Action"]</td><td>@Constants.FixtureStatusName(Utils.ToInt(a["OldValue"])) &rarr; @Constants.FixtureStatusName(Utils.ToInt(a["NewValue"]))</td><td>@a["ChangedBy"]</td></tr>
+                }
+            </table>
+        </div>
+    </div>
+</div>

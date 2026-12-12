@@ -1,0 +1,41 @@
+@{
+    DataRow c = ViewBag.Company;
+    bool isNew = c == null;
+    ViewData["Title"] = isNew ? "New company" : "Edit " + c["CompanyName"];
+    DataTable brokers = ViewBag.Brokers;
+    Func<string, string> V = col => isNew ? "" : Utils.ToStr(c[col]);
+    string types = V("CompanyType");
+}
+<h2>@ViewData["Title"]</h2>
+<form method="post" class="panel" style="max-width: 800px">
+    <div class="row g-2">
+        <div class="col-md-8"><label>Company name *</label><input name="CompanyName" value="@V("CompanyName")" class="form-control form-control-sm" /></div>
+        <div class="col-md-4"><label>Short name</label><input name="ShortName" value="@V("ShortName")" class="form-control form-control-sm" /></div>
+        <div class="col-12"><label>Type *</label><br />
+            @foreach (string t in Constants.COMPANY_TYPES)
+            {
+                <label class="me-3"><input type="checkbox" name="CompanyType" value="@t" checked="@types.Contains(t)" /> @t</label>
+            }
+        </div>
+        <div class="col-md-4"><label>Country</label><input name="Country" value="@V("Country")" class="form-control form-control-sm" /></div>
+        <div class="col-md-4"><label>City</label><input name="City" value="@V("City")" class="form-control form-control-sm" /></div>
+        <div class="col-md-4"><label>Website</label><input name="Website" value="@V("Website")" class="form-control form-control-sm" /></div>
+        <div class="col-12"><label>Address</label><input name="Address" value="@V("Address")" class="form-control form-control-sm" /></div>
+        <div class="col-md-3"><label>Credit rating</label>
+            <select name="CreditRating" class="form-select form-select-sm"><option></option>
+                @foreach (string r in new[] { "A", "B", "C", "D" }) { <option selected="@(r == V("CreditRating"))">@r</option> }
+            </select></div>
+        <div class="col-md-3"><label>KYC status</label>
+            <select name="KYCStatus" class="form-select form-select-sm">
+                @foreach (string k in Constants.KYC_STATUSES) { <option selected="@(k == V("KYCStatus"))">@k</option> }
+            </select></div>
+        <div class="col-md-3"><label>KYC expiry</label><input type="date" name="KYCExpiryDate" value="@(Utils.ToDate(isNew ? null : c["KYCExpiryDate"])?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" /></div>
+        <div class="col-md-3"><label>Account manager</label>
+            <select name="AccountManagerUserID" class="form-select form-select-sm"><option value=""></option>
+                @foreach (DataRow b in brokers.Rows) { <option value="@b["UserID"]" selected="@(Utils.ToStr(b["UserID"]) == V("AccountManagerUserID"))">@b["FullName"]</option> }
+            </select></div>
+        <div class="col-12"><label>Notes</label><textarea name="Notes" class="form-control form-control-sm" rows="3">@V("Notes")</textarea></div>
+        @if (!isNew) { <div class="col-12"><label><input type="checkbox" name="IsActive" checked="@(V("IsActive") == "1")" /> Active</label></div> }
+        <div class="col-12"><button class="btn btn-primary btn-sm">Save</button> <a href="/Company/Index" class="btn btn-link btn-sm">Cancel</a></div>
+    </div>
+</form>

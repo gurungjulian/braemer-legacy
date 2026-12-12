@@ -1,0 +1,42 @@
+@{
+    ViewData["Title"] = "New enquiry";
+    DataTable charterers = ViewBag.Charterers;
+    DataTable brokers = ViewBag.Brokers;
+    int? companyId = ViewBag.CompanyId;
+}
+<h2>New enquiry</h2>
+<form method="post" class="panel" style="max-width: 900px">
+    <div class="row g-2">
+        <div class="col-md-6"><label>Charterer *</label>
+            <select name="ChartererCompanyID" id="ChartererCompanyID" class="form-select form-select-sm"><option value="">-- select --</option>
+                @foreach (DataRow c in charterers.Rows)
+                {
+                    <option value="@c["CompanyID"]" selected="@(Utils.ToInt(c["CompanyID"]) == (companyId ?? 0))">@c["CompanyName"] @((string)c["KYCStatus"] != "APPROVED" ? "(KYC " + c["KYCStatus"] + ")" : "")</option>
+                }
+            </select></div>
+        <div class="col-md-6"><label>Contact</label><select name="ContactID" id="ContactID" class="form-select form-select-sm"><option value="">-- none --</option></select></div>
+        <div class="col-md-3"><label>Charter type *</label><select name="CharterType" id="CharterType" class="form-select form-select-sm">
+            @foreach (string t in Constants.CHARTER_TYPES) { <option>@t</option> }</select></div>
+        <div class="col-md-3"><label>Vessel type</label><select name="VesselTypeID" class="form-select form-select-sm"><option value=""></option>
+            @foreach (DataRow t in LookupDAL.VesselTypes.Rows) { <option value="@t["VesselTypeID"]">@t["TypeName"]</option> }</select></div>
+        <div class="col-md-3"><label>Desk</label><select name="Desk" class="form-select form-select-sm">
+            @foreach (string d in Constants.DESKS) { <option selected="@(d == (string)ViewBag.DefaultDesk)">@d</option> }</select></div>
+        <div class="col-md-3"><label>Broker</label><select name="BrokerUserID" class="form-select form-select-sm">
+            @foreach (DataRow b in brokers.Rows) { <option value="@b["UserID"]" selected="@(Utils.ToInt(b["UserID"]) == (int)ViewBag.UserID)">@b["FullName"]</option> }</select></div>
+        <div class="col-md-4 voy-only"><label>Cargo</label><input name="Cargo" class="form-control form-control-sm" /></div>
+        <div class="col-md-4 voy-only"><label>Quantity (mt) *</label><input name="Quantity" type="number" class="form-control form-control-sm" /></div>
+        <div class="col-md-4 voy-only"><label>Tolerance %</label><input name="QuantityTolerancePct" type="number" value="10" class="form-control form-control-sm" /></div>
+        <div class="col-md-4 tc-only"><label>Duration (days) *</label><input name="DurationDays" type="number" class="form-control form-control-sm" /></div>
+        <div class="col-md-6"><label>Load / delivery port</label><select name="LoadPortID" class="form-select form-select-sm"><option value=""></option>
+            @foreach (DataRow p in LookupDAL.Ports.Rows) { <option value="@p["PortID"]">@p["PortName"] (@p["Region"])</option> }</select></div>
+        <div class="col-md-6 voy-only"><label>Discharge port</label><select name="DischargePortID" class="form-select form-select-sm"><option value=""></option>
+            @foreach (DataRow p in LookupDAL.Ports.Rows) { <option value="@p["PortID"]">@p["PortName"] (@p["Region"])</option> }</select></div>
+        <div class="col-md-3"><label>Laycan from *</label><input type="date" name="LaycanFrom" class="form-control form-control-sm" /></div>
+        <div class="col-md-3"><label>Laycan to *</label><input type="date" name="LaycanTo" class="form-control form-control-sm" /></div>
+        <div class="col-md-3"><label>Target rate</label><input name="TargetRate" class="form-control form-control-sm" /></div>
+        <div class="col-md-3"><label>Rate basis</label><select name="RateBasis" id="RateBasis" class="form-select form-select-sm">
+            @foreach (string b in Constants.RATE_BASES) { <option value="@b">@Constants.RATE_BASIS_LABELS[b]</option> }</select></div>
+        <div class="col-12"><label>Remarks</label><textarea name="Remarks" rows="2" class="form-control form-control-sm"></textarea></div>
+        <div class="col-12"><button class="btn btn-primary btn-sm">Create enquiry</button></div>
+    </div>
+</form>

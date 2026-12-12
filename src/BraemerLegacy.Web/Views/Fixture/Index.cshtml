@@ -1,0 +1,33 @@
+@model DataTable
+@{ ViewData["Title"] = "Fixtures"; }
+<h2>Fixtures <a href="/Fixture/Export?year=@ViewBag.Year" class="btn btn-sm btn-outline-secondary float-end">Export to Excel</a></h2>
+<form class="filter-bar" method="get">
+    <select name="year" class="form-select"><option value="">All years</option>
+        @for (int y = DateTime.Now.Year; y >= 2024; y--) { <option selected="@(y.ToString() == (string)ViewBag.Year)">@y</option> }
+    </select>
+    <select name="segment" class="form-select"><option value="">All segments</option>
+        @foreach (string d in Constants.DESKS) { <option selected="@(d == (string)ViewBag.Segment)">@d</option> }
+    </select>
+    <select name="status" class="form-select"><option value="">All statuses</option>
+        @for (int i = 1; i <= 4; i++) { <option value="@i" selected="@(ViewBag.Status == i)">@Constants.FixtureStatusName(i)</option> }
+    </select>
+    <button class="btn btn-sm btn-secondary">Filter</button>
+    <span class="float-end">@Model.Rows.Count fixtures &middot; Gross <b>$@(((decimal)ViewBag.TotalGross).ToString("#,##0"))</b> &middot; Brokerage <b>$@(((decimal)ViewBag.TotalComm).ToString("#,##0"))</b></span>
+</form>
+<table class="table table-sm table-striped table-hover">
+    <thead><tr><th>Ref</th><th>CP date</th><th>Vessel</th><th>Type</th><th>Owner</th><th>Charterer</th><th>Charter</th><th>Cargo</th><th>Route</th><th>Rate</th><th class="text-end">Gross USD</th><th>Status</th><th>Broker</th></tr></thead>
+    <tbody>
+    @foreach (DataRow r in Model.Rows)
+    {
+        <tr>
+            <td><a href="/Fixture/Details/@r["FixtureID"]">@r["FixtureRef"]</a></td><td class="text-nowrap">@Utils.FormatDate(r["CPDate"])</td>
+            <td>@r["VesselName"]</td><td>@r["TypeCode"]</td><td>@r["OwnerName"]</td><td>@r["ChartererName"]</td><td>@r["CharterType"]</td>
+            <td>@(r["CharterType"].ToString() == "TC" ? r["DurationDays"] + " days" : Utils.ToInt(r["Quantity"]).ToString("#,##0") + " " + r["Cargo"])</td>
+            <td>@r["LoadPort"] @(r["DischargePort"] == DBNull.Value ? "" : "/ " + r["DischargePort"])</td>
+            <td class="text-nowrap">@Utils.FormatRate(r["FreightRate"], r["RateBasis"])</td><td class="text-end">@Utils.FormatMoney(r["GrossFreightUSD"])</td>
+            <td><span class="badge @Constants.FixtureStatusCss(Utils.ToInt(r["StatusID"]))">@Constants.FixtureStatusName(Utils.ToInt(r["StatusID"]))</span></td>
+            <td>@r["BrokerInitials"]</td>
+        </tr>
+    }
+    </tbody>
+</table>

@@ -1,0 +1,11 @@
+@model DataTable
+@{ ViewData["Title"] = "KYC attention"; }
+<h2>KYC attention list</h2>
+<table class="table table-sm table-striped" style="max-width: 1000px">
+    <thead><tr><th>Company</th><th>Type</th><th>KYC status</th><th>Expiry</th><th>Account manager</th></tr></thead>
+    @foreach (DataRow r in Model.Rows)
+    {
+        <tr><td><a href="/Company/Details/@r["CompanyID"]">@r["CompanyName"]</a></td><td>@r["CompanyType"]</td>
+            <td class="@((string)r["KYCStatus"] != "APPROVED" ? "text-overdue" : "")">@r["KYCStatus"]</td><td>@Utils.FormatDate(r["KYCExpiryDate"])</td><td>@r["AccountManager"]</td></tr>
+    }
+</table>

@@ -1,0 +1,104 @@
+@{
+    DataRow c = ViewBag.Company;
+    ViewData["Title"] = c["CompanyName"];
+    DataTable contacts = ViewBag.Contacts;
+    DataTable fixtures = ViewBag.Fixtures;
+    DataTable enquiries = ViewBag.Enquiries;
+    DataTable vessels = ViewBag.Vessels;
+    ViewData["Activity"] = ViewBag.Activity;
+    ViewData["CompanyID"] = c["CompanyID"];
+    ViewData["ReturnUrl"] = "/Company/Details/" + c["CompanyID"];
+}
+<h2>@c["CompanyName"] <small class="text-muted fs-6">@c["CompanyType"]</small>
+    <a href="/Company/Edit/@c["CompanyID"]" class="btn btn-sm btn-outline-primary float-end">Edit</a>
+    @if (((string)c["CompanyType"]).Contains("CHARTERER") || ((string)c["CompanyType"]).Contains("TRADER"))
+    {
+        <a href="/Enquiry/Create?companyId=@c["CompanyID"]" class="btn btn-sm btn-primary float-end me-1">+ Enquiry</a>
+    }
+</h2>
+@if (ViewBag.KycWarning != null) { <div class="alert alert-warning py-1">&#9888; @ViewBag.KycWarning</div> }
+<div class="row">
+    <div class="col-lg-4">
+        <div class="panel">
+            <div class="panel-title">Details</div>
+            <dl class="row dl-tight mb-0">
+                <dt class="col-5">Short name</dt><dd class="col-7">@c["ShortName"]</dd>
+                <dt class="col-5">Location</dt><dd class="col-7">@c["City"], @c["Country"]</dd>
+                <dt class="col-5">Address</dt><dd class="col-7">@c["Address"]</dd>
+                <dt class="col-5">Website</dt><dd class="col-7">@c["Website"]</dd>
+                <dt class="col-5">Credit rating</dt><dd class="col-7">@c["CreditRating"]</dd>
+                <dt class="col-5">KYC</dt><dd class="col-7">@c["KYCStatus"] (exp @Utils.FormatDate(c["KYCExpiryDate"]))</dd>
+                <dt class="col-5">Account manager</dt><dd class="col-7">@c["AccountManager"]</dd>
+                <dt class="col-5">Active</dt><dd class="col-7">@(Utils.ToInt(c["IsActive"]) == 1 ? "Yes" : "No")</dd>
+                <dt class="col-5">Created</dt><dd class="col-7">@Utils.FormatDate(c["CreatedDate"]) by @c["CreatedBy"]</dd>
+            </dl>
+            @if (c["Notes"] != DBNull.Value) { <p class="mt-2 mb-0"><i>@c["Notes"]</i></p> }
+        </div>
+        <div class="panel" id="contacts">
+            <div class="panel-title">Contacts</div>
+            <table class="table table-sm mb-2">
+                @foreach (DataRow ct in contacts.Rows)
+                {
+                    <tr>
+                        <td>@(Utils.ToInt(ct["IsPrimary"]) == 1 ? "★" : "") <b>@ct["FirstName"] @ct["LastName"]</b><br /><small>@ct["JobTitle"]</small></td>
+                        <td><small>@ct["Email"]<br />@ct["Phone"]<br />@ct["Mobile"]</small></td>
+                        <td><form method="post" action="/Company/RemoveContact/@c["CompanyID"]"><input type="hidden" name="contactId" value="@ct["ContactID"]" />
+                            <button class="btn btn-link btn-sm p-0" data-confirm="Remove contact?">x</button></form></td>
+                    </tr>
+                }
+            </table>
+            <form method="post" action="/Company/AddContact/@c["CompanyID"]" class="row g-1">
+                <div class="col-6"><input name="FirstName" class="form-control form-control-sm" placeholder="First name" /></div>
+                <div class="col-6"><input name="LastName" class="form-control form-control-sm" placeholder="Last name" /></div>
+                <div class="col-12"><input name="JobTitle" class="form-control form-control-sm" placeholder="Job title" /></div>
+                <div class="col-12"><input name="Email" class="form-control form-control-sm" placeholder="Email" /></div>
+                <div class="col-6"><input name="Phone" class="form-control form-control-sm" placeholder="Phone" /></div>
+                <div class="col-6"><input name="Mobile" class="form-control form-control-sm" placeholder="Mobile" /></div>
+                <div class="col-8"><label><input type="checkbox" name="IsPrimary" /> Primary</label></div>
+                <div class="col-4"><button class="btn btn-sm btn-primary w-100">Add</button></div>
+            </form>
+        </div>
+    </div>
+    <div class="col-lg-8">
+        @if (vessels.Rows.Count > 0)
+        {
+            <div class="panel">
+                <div class="panel-title">Fleet (@vessels.Rows.Count)</div>
+                <table class="table table-sm mb-0">
+                    <thead><tr><th>Vessel</th><th>Type</th><th>DWT</th><th>Built</th><th>Open</th><th>Date</th><th>Status</th></tr></thead>
+                    @foreach (DataRow v in vessels.Rows)
+                    {
+                        <tr><td><a href="/Vessel/Details/@v["VesselID"]">@v["VesselName"]</a></td><td>@v["TypeCode"]</td><td>@Utils.ToInt(v["DWT"]).ToString("#,##0")</td>
+                            <td>@v["YearBuilt"]</td><td>@v["OpenPort"]</td><td>@Utils.FormatDate(v["OpenDate"])</td><td>@v["VesselStatus"]</td></tr>
+                    }
+                </table>
+            </div>
+        }
+        <div class="panel">
+            <div class="panel-title">Fixtures (@fixtures.Rows.Count)</div>
+            <table class="table table-sm mb-0">
+                <thead><tr><th>Ref</th><th>CP date</th><th>Vessel</th><th>Owner</th><th>Charterer</th><th>Rate</th><th>Status</th></tr></thead>
+                @foreach (DataRow f in fixtures.Rows)
+                {
+                    <tr><td><a href="/Fixture/Details/@f["FixtureID"]">@f["FixtureRef"]</a></td><td>@Utils.FormatDate(f["CPDate"])</td><td>@f["VesselName"]</td>
+                        <td>@f["OwnerName"]</td><td>@f["ChartererName"]</td><td>@Utils.FormatRate(f["FreightRate"], f["RateBasis"])</td>
+                        <td><span class="badge @Constants.FixtureStatusCss(Utils.ToInt(f["StatusID"]))">@Constants.FixtureStatusName(Utils.ToInt(f["StatusID"]))</span></td></tr>
+                }
+            </table>
+        </div>
+        @if (enquiries.Rows.Count > 0)
+        {
+            <div class="panel">
+                <div class="panel-title">Enquiries as charterer (@enquiries.Rows.Count)</div>
+                <table class="table table-sm mb-0">
+                    @foreach (DataRow e in enquiries.Rows)
+                    {
+                        <tr><td><a href="/Enquiry/Details/@e["EnquiryID"]">@e["EnquiryRef"]</a></td><td>@e["Cargo"]</td><td>@e["LoadPort"]</td>
+                            <td>@Utils.FormatDate(e["LaycanFrom"])</td><td>@Constants.EnquiryStatusName(Utils.ToInt(e["StatusID"]))</td></tr>
+                    }
+                </table>
+            </div>
+        }
+        <partial name="_ActivityBox" />
+    </div>
+</div>
